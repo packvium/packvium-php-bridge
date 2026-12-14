@@ -38,6 +38,15 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Test
         run: composer test
+      # 7.4-8.1 answer from the engine's generated src-legacy/ tree; the recorded outputs
+      # were taken from the canonical one, and nothing here has proved the two print alike.
+      - if: ${{ !contains(fromJSON('["7.4", "8.0", "8.1"]'), matrix.php) }}
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with: {python-version: "3.12"}
+      - name: Every example prints its recorded output
+        if: ${{ !contains(fromJSON('["7.4", "8.0", "8.1"]'), matrix.php) }}
+        shell: bash
+        run: python scripts/check_examples.py --suffix .php -- php
 
   # Runs the same suite with ext-ffi loaded, so the native-library health check and the
   # unhealthy-library fallback path (both otherwise skipped) actually execute.

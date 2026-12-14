@@ -14,12 +14,39 @@ composer require packvium/native-bridge packvium/packvium
 ```
 
 PHP 7.4 or later is required. Enable `ext-ffi` and provide a compatible shared library
-only when you want the native backend; neither is required for the PHP fallback.
+only when you want the native backend. Neither is required for the PHP fallback.
+
+### Getting the shared library
+
+The library is not on Packagist. Each release of
+[packvium-native](https://github.com/packvium/packvium-native/releases) carries it as a file
+per platform, with a `SHA256SUMS.txt`:
+
+| Platform | File |
+| --- | --- |
+| Linux x86_64 | `libpackvium_ffi-x86_64-unknown-linux-gnu.so` |
+| Linux aarch64 | `libpackvium_ffi-aarch64-unknown-linux-gnu.so` |
+| macOS Apple silicon | `libpackvium_ffi-aarch64-apple-darwin.dylib` |
+| macOS Intel | `libpackvium_ffi-x86_64-apple-darwin.dylib` |
+| Windows x64 | `packvium_ffi-x86_64-pc-windows-msvc.dll` |
+
+Take the release with the same version as `packvium/native-bridge`, then check the file
+before you load it:
+
+```bash
+VERSION=1.13.0
+FILE=libpackvium_ffi-x86_64-unknown-linux-gnu.so
+gh release download "v$VERSION" --repo packvium/packvium-native --pattern "$FILE" --pattern SHA256SUMS.txt
+grep " $FILE\$" SHA256SUMS.txt | shasum -a 256 -c -
+gh attestation verify "$FILE" --repo packvium/packvium-native
+```
+
+Then pass its path to `NativePacker`, as below.
 
 ## Quick start
 
-The request is the same plain array `packvium/packvium` reads with `ArrayCodec::pack()` —
-the JSON document every Packvium engine accepts. Lengths and weights are strings, parsed
+The request is the same plain array `packvium/packvium` reads with `ArrayCodec::pack()`: the
+JSON document every Packvium engine accepts. Lengths and weights are strings, parsed
 into exact integers, so `'0.1'` is a tenth of a millimetre and never a rounded float.
 
 ```php
@@ -58,7 +85,7 @@ Windows. If the extension, library or health check is unavailable, `NativePacker
 the PHP backend instead of failing the packing request. Log `backend()` once at startup:
 it is how you learn that a deployment you believed was accelerated quietly fell back.
 
-Omit the library path (or pass `null`) to always use the pure-PHP backend — useful in a
+Omit the library path (or pass `null`) to always use the pure-PHP backend. This is useful in a
 test suite or on a host that never provisions the shared library:
 
 ```php
@@ -77,17 +104,17 @@ ids. Keep a lock or a fixed placement that quotes one with the plan it was read 
 
 ## Errors
 
-A malformed request is refused before anything is solved, with the same message from
-either backend — `invalid_request: <field>: <detail>`, where `<field>` is a JSON Pointer
-into your request. How it reaches you differs:
+A malformed request is refused before anything is solved. Both backends throw the same
+exception with the same message, `invalid_request: <field>: <detail>`, where `<field>` is a
+JSON Pointer into your request. The Rust backend's refusal is turned into the PHP class it
+stands for, so your code does not need to know which backend answered:
 
-- **PHP backend:** `pack()` throws `Packvium\Serialization\InvalidRequestException` (an
-  `InvalidArgumentException`) with `reason()`, `field()` and `detail()`, or its subclass
-  `Packvium\Validation\FixedPlacementException` for `fixed_placements` that cannot hold.
-- **Rust backend:** `pack()` returns an array `['status' => 'error', 'error' => <message>]`
-  instead of throwing. The message is the same string; there are no separate fields.
-
-Handle both until your deployment runs only one:
+- `Packvium\Serialization\InvalidRequestException` (an `InvalidArgumentException`), with
+  `reason()`, `field()` and `detail()`;
+- its subclass `Packvium\Validation\FixedPlacementException`, for `fixed_placements` that cannot
+  hold;
+- `Packvium\Serialization\UnsupportedFeatureException`, for a field the engine does not
+  implement yet.
 
 ```php
 use Packvium\Serialization\InvalidRequestException;
@@ -95,12 +122,13 @@ use Packvium\Serialization\InvalidRequestException;
 try {
     $result = $packer->pack($request);
 } catch (InvalidRequestException $e) {
-    $result = ['status' => 'error', 'error' => $e->getMessage()];
-}
-if ($result['status'] === 'error') {
-    // show $result['error'] to a person; it names the field and the rule it broke
+    // Show $e->getMessage() to a person, and branch on $e->reason() and $e->field() in code.
 }
 ```
+
+A native failure that names no refusal, such as a panic caught at the FFI boundary, is not your
+request's fault. The bridge then disables the library and answers the same request with the
+PHP engine.
 
 A request that is valid but does not fit completely is not an error on either backend: the
 result lists what was left out, and why, in `unpacked_items`. A native call that fails at
@@ -115,7 +143,7 @@ Each one is a single file you can read top to bottom and execute without a proje
 | File | What it shows |
 | --- | --- |
 | [`basic.php`](https://github.com/packvium/packvium-php-bridge/blob/main/examples/basic.php) | Pack through the bridge and report which backend answered. |
-| [`shapes.php`](https://github.com/packvium/packvium-php-bridge/blob/main/examples/shapes.php) | Items that are not their box: complementary wedges sharing one crate as `convex_hull`, and a cushion that compresses under load until the crush limit refuses it — the same numbers whichever backend loaded. |
+| [`shapes.php`](https://github.com/packvium/packvium-php-bridge/blob/main/examples/shapes.php) | Items that are not their box: complementary wedges sharing one crate as `convex_hull`, and a cushion that compresses under load until the crush limit refuses it. The numbers are the same whichever backend loaded. |
 
 ```bash
 php examples/basic.php                                  # pure PHP
@@ -144,13 +172,13 @@ Documentation, the constraint reference and the benchmarks are at
 
 | Package | Install | Source |
 | --- | --- | --- |
-| Python — [`packvium`](https://pypi.org/project/packvium/) | `pip install packvium` | [packvium-python](https://github.com/packvium/packvium-python) |
-| PHP — [`packvium/packvium`](https://packagist.org/packages/packvium/packvium) | `composer require packvium/packvium` | [packvium-php](https://github.com/packvium/packvium-php) |
-| Rust — [`packvium`](https://crates.io/crates/packvium) | `packvium = "1.12"` | [packvium-rust](https://github.com/packvium/packvium-rust) |
-| Node.js — [`@packvium/engine`](https://www.npmjs.com/package/@packvium/engine) | `npm install @packvium/engine` | [packvium-node](https://github.com/packvium/packvium-node) |
-| Browser / WebAssembly — [`@packvium/browser`](https://www.npmjs.com/package/@packvium/browser) | `npm install @packvium/browser` | [packvium-wasm](https://github.com/packvium/packvium-wasm) |
-| PHP FFI bridge — [`packvium/native-bridge`](https://packagist.org/packages/packvium/native-bridge) | `composer require packvium/native-bridge` | [packvium-php-bridge](https://github.com/packvium/packvium-php-bridge) |
-| Python native selector — `packvium-native` | from source until the native wheels ship | [packvium-python-adapter](https://github.com/packvium/packvium-python-adapter) |
+| Python: [`packvium`](https://pypi.org/project/packvium/) | `pip install packvium` | [packvium-python](https://github.com/packvium/packvium-python) |
+| PHP: [`packvium/packvium`](https://packagist.org/packages/packvium/packvium) | `composer require packvium/packvium` | [packvium-php](https://github.com/packvium/packvium-php) |
+| Rust: [`packvium`](https://crates.io/crates/packvium) | `packvium = "1.13"` | [packvium-rust](https://github.com/packvium/packvium-rust) |
+| Node.js: [`@packvium/engine`](https://www.npmjs.com/package/@packvium/engine) | `npm install @packvium/engine` | [packvium-node](https://github.com/packvium/packvium-node) |
+| Browser / WebAssembly: [`@packvium/browser`](https://www.npmjs.com/package/@packvium/browser) | `npm install @packvium/browser` | [packvium-wasm](https://github.com/packvium/packvium-wasm) |
+| PHP FFI bridge: [`packvium/native-bridge`](https://packagist.org/packages/packvium/native-bridge) | `composer require packvium/native-bridge` | [packvium-php-bridge](https://github.com/packvium/packvium-php-bridge) |
+| Python native selector: [`packvium-native`](https://pypi.org/project/packvium-native/) | `pip install 'packvium-native[native]'` | [packvium-python-adapter](https://github.com/packvium/packvium-python-adapter) |
 
 ## Citation
 
@@ -163,7 +191,7 @@ CodeMeta form.
 @software{packvium_php_bridge,
   author  = {{Packvium contributors}},
   title   = {Packvium native bridge for PHP},
-  version = {1.12.0},
+  version = {1.13.0},
   license = {MIT},
   url     = {https://packvium.com}
 }
