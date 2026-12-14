@@ -1,0 +1,23 @@
+bridge using the <backend> backend
+
+status: best_found
+containers opened: 1
+
+box #1: 14 placement(s)
+  plate    at (0, 0, 0) mm  orientation LWH
+  plate    at (260, 0, 0) mm  orientation HLW
+  plate    at (280, 0, 0) mm  orientation HLW
+  plate    at (300, 0, 0) mm  orientation HLW
+  plate    at (320, 0, 0) mm  orientation HLW
+  plate    at (340, 0, 0) mm  orientation HLW
+  plate    at (360, 0, 0) mm  orientation HLW
+  plate    at (380, 0, 0) mm  orientation HLW
+  mug      at (280, 260, 0) mm  orientation LHW
+  mug      at (0, 260, 0) mm  orientation LWH
+  mug      at (120, 260, 0) mm  orientation LWH
+  mug      at (0, 0, 20) mm  orientation LWH
+  mug      at (120, 120, 20) mm  orientation LWH
+  mug      at (120, 0, 20) mm  orientation LWH
+
+not packed:
+  ladder#1   no_compatible_container_dimensions

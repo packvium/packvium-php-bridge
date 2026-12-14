@@ -4,6 +4,13 @@ What changed in `packvium/native-bridge` on Packagist, release by release. The f
 [Keep a Changelog](https://keepachangelog.com/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0]
+
+No changes of its own. Both backends, `packvium/packvium` 1.13.0 and the 1.13.0 C library,
+refuse a fractional number in a policy predicate value or a request context. The Rust backend no
+longer stacks `compressible` items as rigid blocks under `quality`, honours
+`ground_contact_rule: "single"`, and tries one more start under `balanced`.
+
 ## [1.12.0]
 
 No changes of its own. Both backends, `packvium/packvium` 1.12.0 and the 1.12.0 C library,
