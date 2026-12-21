@@ -34,7 +34,7 @@ Take the release with the same version as `packvium/native-bridge`, then check t
 before you load it:
 
 ```bash
-VERSION=1.13.0
+VERSION=1.14.0
 FILE=libpackvium_ffi-x86_64-unknown-linux-gnu.so
 gh release download "v$VERSION" --repo packvium/packvium-native --pattern "$FILE" --pattern SHA256SUMS.txt
 grep " $FILE\$" SHA256SUMS.txt | shasum -a 256 -c -
@@ -174,7 +174,7 @@ Documentation, the constraint reference and the benchmarks are at
 | --- | --- | --- |
 | Python: [`packvium`](https://pypi.org/project/packvium/) | `pip install packvium` | [packvium-python](https://github.com/packvium/packvium-python) |
 | PHP: [`packvium/packvium`](https://packagist.org/packages/packvium/packvium) | `composer require packvium/packvium` | [packvium-php](https://github.com/packvium/packvium-php) |
-| Rust: [`packvium`](https://crates.io/crates/packvium) | `packvium = "1.13"` | [packvium-rust](https://github.com/packvium/packvium-rust) |
+| Rust: [`packvium`](https://crates.io/crates/packvium) | `packvium = "1.14"` | [packvium-rust](https://github.com/packvium/packvium-rust) |
 | Node.js: [`@packvium/engine`](https://www.npmjs.com/package/@packvium/engine) | `npm install @packvium/engine` | [packvium-node](https://github.com/packvium/packvium-node) |
 | Browser / WebAssembly: [`@packvium/browser`](https://www.npmjs.com/package/@packvium/browser) | `npm install @packvium/browser` | [packvium-wasm](https://github.com/packvium/packvium-wasm) |
 | PHP FFI bridge: [`packvium/native-bridge`](https://packagist.org/packages/packvium/native-bridge) | `composer require packvium/native-bridge` | [packvium-php-bridge](https://github.com/packvium/packvium-php-bridge) |
@@ -191,7 +191,7 @@ CodeMeta form.
 @software{packvium_php_bridge,
   author  = {{Packvium contributors}},
   title   = {Packvium native bridge for PHP},
-  version = {1.13.0},
+  version = {1.14.0},
   license = {MIT},
   url     = {https://packvium.com}
 }
