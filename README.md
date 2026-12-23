@@ -34,7 +34,7 @@ Take the release with the same version as `packvium/native-bridge`, then check t
 before you load it:
 
 ```bash
-VERSION=1.14.0
+VERSION=1.14.1
 FILE=libpackvium_ffi-x86_64-unknown-linux-gnu.so
 gh release download "v$VERSION" --repo packvium/packvium-native --pattern "$FILE" --pattern SHA256SUMS.txt
 grep " $FILE\$" SHA256SUMS.txt | shasum -a 256 -c -
@@ -191,7 +191,7 @@ CodeMeta form.
 @software{packvium_php_bridge,
   author  = {{Packvium contributors}},
   title   = {Packvium native bridge for PHP},
-  version = {1.14.0},
+  version = {1.14.1},
   license = {MIT},
   url     = {https://packvium.com}
 }
